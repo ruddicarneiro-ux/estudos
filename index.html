@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Plano de Estudos — Câmara</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Spectral:wght@500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root {
+        --bg: #eef2f0;
+        --surface: #ffffff;
+        --surface-2: #e3eae6;
+        --ink: #152420;
+        --ink-soft: #43554d;
+        --ink-faint: #71827a;
+        --line: #cfd9d3;
+        --green: #0b5a3c;
+        --green-deep: #073d29;
+        --gold: #b98a1c;
+        --gold-soft: #f3e5bd;
+        --f1: #0b5a3c;
+        --f2: #17617e;
+        --f3: #a85b12;
+        --f4: #6d3f9e;
+        --prova: #9c1f1f;
+        --chip-bg: #e8efec;
+        --sel-bg: #0b5a3c;
+        --sel-ink: #ffffff;
+        --shadow: 0 10px 30px rgba(10, 40, 28, .18);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0c1411;
+          --surface: #14201b;
+          --surface-2: #1b2a23;
+          --ink: #e9f1ec;
+          --ink-soft: #b3c4ba;
+          --ink-faint: #7e938a;
+          --line: #2b3d34;
+          --green: #3fae7f;
+          --green-deep: #0a2e20;
+          --gold: #d9ab3c;
+          --gold-soft: #3a2f14;
+          --f1: #3fae7f;
+          --f2: #4d9dbd;
+          --f3: #d98d45;
+          --f4: #a67fd6;
+          --prova: #e0655f;
+          --chip-bg: #1e2e27;
+          --sel-bg: #1f7a52;
+          --sel-ink: #ffffff;
+          --shadow: 0 10px 30px rgba(0,0,0,.5);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        overflow: hidden;
+      }
+      h1, h2, h3, .serif { font-family: "Spectral", Georgia, serif; }
+
+      /* ---------- Top bar ---------- */
+      header.top {
+        display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+        padding: 10px 18px;
+        background: var(--green-deep);
+        color: #eef5f1;
+        border-bottom: 3px solid var(--gold);
+      }
+      header.top .t-title { font-family: "Spectral", Georgia, serif; font-weight: 700; font-size: 1.18rem; line-height: 1.15; }
+      header.top .t-sub { font-size: .8rem; color: #bcd4c7; }
+      .count-chip {
+        margin-left: auto;
+        background: rgba(255,255,255,.08);
+        border: 1px solid rgba(255,255,255,.25);
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: .85rem; font-weight: 600; white-space: nowrap;
+      }
+      .count-chip b { color: var(--gold-soft); font-size: 1.05rem; }
+      .btn-strategy {
+        background: var(--gold); color: #221a05; border: 0; border-radius: 8px;
+        font: inherit; font-weight: 700; font-size: .88rem;
+        padding: 8px 16px; cursor: pointer; min-height: 40px;
+      }
+      .btn-strategy:hover { filter: brightness(1.08); }
+
+      /* ---------- Layout ---------- */
+      .layout {
+        flex: 1; min-height: 0;
+        display: grid;
+        grid-template-columns: 300px minmax(330px, 1fr) minmax(340px, 430px);
+        grid-template-areas: "cal day detail";
+      }
+      aside.cal { grid-area: cal; overflow-y: auto; padding: 14px 14px 20px; background: var(--surface); border-right: 1px solid var(--line); }
+      main.daypane { grid-area: day; overflow-y: auto; padding: 16px 18px 24px; min-width: 0; }
+      section.detail { grid-area: detail; overflow-y: auto; padding: 16px 18px 24px; background: var(--surface); border-left: 1px solid var(--line); }
+
+      /* ---------- Calendar ---------- */
+      .cal h2 { font-size: 1rem; margin: 10px 2px 6px; font-weight: 600; }
+      .cal h2:first-child { margin-top: 0; }
+      .month { margin-bottom: 6px; }
+      .dow, .mgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+      .dow span { text-align: center; font-size: .66rem; font-weight: 700; color: var(--ink-faint); padding: 2px 0; }
+      .dcell {
+        position: relative; border: 1px solid transparent; background: transparent;
+        border-radius: 8px; min-height: 38px; padding: 3px 0 5px;
+        font: inherit; font-size: .86rem; font-weight: 600; color: var(--ink);
+        cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px;
+      }
+      .dcell.out { visibility: hidden; }
+      .dcell.inplan { background: var(--chip-bg); }
+      .dcell:hover { border-color: var(--green); }
+      .dcell.sel { background: var(--sel-bg); color: var(--sel-ink); }
+      .dcell .dots { display: flex; gap: 3px; height: 6px; align-items: center; }
+      .dcell .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-faint); }
+      .dcell .dot.f1 { background: var(--f1); } .dcell .dot.f2 { background: var(--f2); }
+      .dcell .dot.f3 { background: var(--f3); } .dcell .dot.f4 { background: var(--f4); }
+      .dcell .dot.prova { background: var(--prova); width: 8px; height: 8px; }
+      .dcell.sel .dot { background: rgba(255,255,255,.75); }
+      .dcell .mark { position: absolute; top: 2px; right: 5px; font-size: .58rem; font-weight: 800; color: var(--f3); }
+      .dcell.sel .mark { color: var(--gold-soft); }
+      .dcell.is-today { box-shadow: inset 0 0 0 2px var(--gold); }
+      .legend { margin-top: 12px; font-size: .76rem; color: var(--ink-soft); display: grid; gap: 5px; }
+      .legend .li { display: flex; align-items: center; gap: 7px; }
+      .legend .sw { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+      .legend .mk { font-weight: 800; color: var(--f3); width: 10px; text-align: center; flex: none; }
+      .today-btn {
+        width: 100%; margin-top: 14px; min-height: 42px;
+        background: var(--green-deep); color: #eef5f1; border: 0; border-radius: 9px;
+        font: inherit; font-weight: 700; font-size: .9rem; cursor: pointer;
+      }
+      @media (prefers-color-scheme: dark) { .today-btn { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); } }
+
+      /* ---------- Day pane ---------- */
+      .day-head { display: flex; align-items: flex-start; gap: 10px; }
+      .day-head .nav { display: flex; gap: 6px; margin-left: auto; flex: none; }
+      .navbtn {
+        width: 42px; height: 42px; border-radius: 9px; border: 1px solid var(--line);
+        background: var(--surface); color: var(--ink); font-size: 1.1rem; cursor: pointer; line-height: 1;
+      }
+      .navbtn:disabled { opacity: .35; cursor: default; }
+      .day-date { font-family: "Spectral", Georgia, serif; font-size: 1.55rem; font-weight: 700; line-height: 1.1; margin: 0; }
+      .day-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+      .tag {
+        font-size: .72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+        background: var(--chip-bg); color: var(--ink-soft); white-space: nowrap;
+      }
+      .tag.phase-f1 { background: color-mix(in srgb, var(--f1) 16%, transparent); color: var(--f1); }
+      .tag.phase-f2 { background: color-mix(in srgb, var(--f2) 16%, transparent); color: var(--f2); }
+      .tag.phase-f3 { background: color-mix(in srgb, var(--f3) 18%, transparent); color: var(--f3); }
+      .tag.phase-f4 { background: color-mix(in srgb, var(--f4) 16%, transparent); color: var(--f4); }
+      .tag.warn { background: var(--gold-soft); color: var(--gold); }
+      .tag.prova { background: var(--prova); color: #fff; }
+      .routine { margin: 12px 0 4px; font-size: .83rem; color: var(--ink-soft); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }
+      .routine b { color: var(--ink); }
+      .subj-list { display: grid; gap: 9px; margin-top: 12px; }
+      .subj {
+        text-align: left; width: 100%; cursor: pointer; font: inherit;
+        background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+        padding: 12px 14px; display: flex; align-items: center; gap: 12px; min-height: 56px;
+        color: var(--ink);
+      }
+      .subj:hover { border-color: var(--green); }
+      .subj.sel { border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); background: color-mix(in srgb, var(--green) 6%, var(--surface)); }
+      .subj .disc { font-size: .68rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-faint); display: block; margin-bottom: 2px; }
+      .subj .stitle { font-weight: 600; font-size: .98rem; line-height: 1.25; }
+      .subj .chev { margin-left: auto; color: var(--ink-faint); font-size: 1.15rem; flex: none; }
+      .subj.sel .chev { color: var(--green); }
+      .hint { font-size: .8rem; color: var(--ink-faint); margin-top: 14px; }
+
+      /* ---------- Detail pane ---------- */
+      .detail .d-disc { font-size: .7rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--green); }
+      .detail h2 { font-size: 1.4rem; margin: 4px 0 2px; line-height: 1.2; }
+      .detail .d-foco { color: var(--ink-soft); font-size: .95rem; line-height: 1.5; margin: 8px 0 0; }
+      .detail h3 { font-size: .82rem; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: var(--ink-faint); margin: 18px 0 7px; }
+      .detail ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+      .detail li { font-size: .92rem; line-height: 1.45; }
+      .detail .howto { background: var(--chip-bg); border-radius: 10px; padding: 11px 13px; font-size: .9rem; line-height: 1.5; color: var(--ink-soft); }
+      .detail .howto b { color: var(--ink); }
+      .detail .empty { color: var(--ink-faint); font-size: .95rem; line-height: 1.5; }
+
+      /* ---------- Strategy overlay ---------- */
+      .overlay {
+        position: fixed; inset: 0; background: rgba(5, 20, 14, .55);
+        display: none; align-items: center; justify-content: center; padding: 16px; z-index: 40;
+      }
+      .overlay.open { display: flex; }
+      .sheet {
+        background: var(--surface); color: var(--ink); border-radius: 16px; box-shadow: var(--shadow);
+        max-width: 760px; width: 100%; max-height: calc(100dvh - 40px); overflow-y: auto; padding: 22px 24px 26px;
+      }
+      .sheet h2 { margin: 0 0 4px; font-size: 1.5rem; }
+      .sheet h3 { font-size: 1.02rem; margin: 20px 0 6px; font-family: "Spectral", Georgia, serif; }
+      .sheet p, .sheet li { font-size: .92rem; line-height: 1.55; color: var(--ink-soft); }
+      .sheet ul, .sheet ol { margin: 4px 0; padding-left: 20px; display: grid; gap: 4px; }
+      .sheet b { color: var(--ink); }
+      .sheet .warnbox { background: var(--gold-soft); border-radius: 10px; padding: 10px 13px; font-size: .9rem; line-height: 1.5; color: var(--ink); margin-top: 14px; }
+      .sheet table { border-collapse: collapse; width: 100%; font-size: .9rem; margin-top: 6px; }
+      .sheet th, .sheet td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; }
+      .sheet th { background: var(--chip-bg); }
+      .close-btn {
+        float: right; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line);
+        background: var(--surface); color: var(--ink); font-size: 1.15rem; cursor: pointer;
+      }
+
+      /* ---------- Responsive ---------- */
+      @media (max-width: 1080px) {
+        .layout { grid-template-columns: 262px minmax(300px, 1fr) minmax(300px, 360px); }
+      }
+      @media (max-width: 860px) {
+        body { overflow: auto; height: auto; min-height: 100dvh; }
+        .layout { display: block; }
+        aside.cal { border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
+        .months { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        section.detail { border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+        main.daypane { overflow: visible; }
+        .count-chip { margin-left: 0; }
+      }
+      @media (max-width: 480px) {
+        .months { grid-template-columns: 1fr; }
+        header.top { padding: 10px 12px; gap: 8px; }
+        main.daypane, section.detail { padding: 14px 12px 22px; }
+        aside.cal { padding: 12px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <div>
+        <div class="t-title">Plano de Estudos — Câmara dos Deputados</div>
+        <div class="t-sub">Analista Legislativo · Registro e Redação · Cebraspe · Prova: domingo, 17/01/2027</div>
+      </div>
+      <div class="count-chip" id="countChip">…</div>
+      <button class="btn-strategy" id="btnStrategy" type="button">Estratégia e regras</button>
+    </header>
+
+    <div class="layout">
+      <aside class="cal" aria-label="Calendário do plano">
+        <div class="months" id="months"></div>
+        <div class="legend">
+          <div class="li"><span class="sw" style="background:var(--f1)"></span> Fase 1 · Base pesada (10–20/dez)</div>
+          <div class="li"><span class="sw" style="background:var(--f2)"></span> Fase 2 · Específicos + Direito (21/dez–03/jan)</div>
+          <div class="li"><span class="sw" style="background:var(--f3)"></span> Fase 3 · Questões e discursiva (04–10/jan)</div>
+          <div class="li"><span class="sw" style="background:var(--f4)"></span> Fase 4 · Reta final (11–16/jan)</div>
+          <div class="li"><span class="mk">S</span> Dia de simulado (marcado no calendário)</div>
+          <div class="li"><span class="sw" style="background:var(--gold)"></span> Contorno dourado = hoje · dias leves aparecem com selo no detalhe do dia</div>
+        </div>
+        <button class="today-btn" id="btnToday" type="button">Ir para hoje</button>
+      </aside>
+
+      <main class="daypane">
+        <div class="day-head">
+          <div>
+            <h1 class="day-date" id="dayDate">—</h1>
+            <div class="day-meta" id="dayMeta"></div>
+          </div>
+          <div class="nav">
+            <button class="navbtn" id="btnPrev" type="button" aria-label="Dia anterior">‹</button>
+            <button class="navbtn" id="btnNext" type="button" aria-label="Próximo dia">›</button>
+          </div>
+        </div>
+        <div class="routine" id="dayRoutine"></div>
+        <div class="subj-list" id="subjList"></div>
+        <p class="hint">Toque em um assunto para ver os temas e o que estudar em detalhe.</p>
+      </main>
+
+      <section class="detail" id="detailPane" aria-live="polite">
+        <p class="empty">Selecione um assunto do dia para ver os detalhes.</p>
+      </section>
+    </div>
+
+    <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet">
+        <button class="close-btn" id="btnClose" type="button" aria-label="Fechar">✕</button>
+        <h2 id="sheetTitle">Estratégia do plano</h2>
+        <p>38 dias de estudo, de 10/12/2026 até a prova em <b>17/01/2027</b> (domingo). Manhã: objetivas P1 + P2 (5h). Tarde: discursiva (3h) — 2 questões de até 20 linhas (15 pts cada) + 1 peça técnica de até 50 linhas (30 pts) = 60 pts.</p>
+        <p><b>Pontuação Cebraspe (certo/errado):</b> acerto +1, erro −1, em branco 0. Só marque com segurança razoável. <b>Notas mínimas:</b> 18 na P1, 27 na P2 e 54 no total das objetivas — abaixo disso, eliminação mesmo com discursiva boa.</p>
+
+        <h3>As 4 fases</h3>
+        <ul>
+          <li><b>Fase 1 — Base pesada (10 a 20/dez):</b> Linguística primeiro (a disciplina mais pesada do cargo), Português todos os dias e Processo Legislativo a partir do dia 15.</li>
+          <li><b>Fase 2 — Específicos + Direito (21/dez a 03/jan):</b> Reconhecimento de Fala/Transcrição/IA, Ciência Política, Direito Constitucional e Administrativo. Inglês e Informática só por questões. Natal e Ano Novo: só revisão leve.</li>
+          <li><b>Fase 3 — Questões e discursiva (04 a 10/jan):</b> 70% questões Cebraspe, 30% teoria para tapar buracos. Discursiva todo dia, alternando questão de 20 linhas e peça técnica. Simulado completo no sábado 09/jan, em horário de prova.</li>
+          <li><b>Fase 4 — Reta final (11 a 16/jan):</b> só revisão dos erros dos simulados e das listas. Dia 16 leve; dia 17, prova.</li>
+        </ul>
+
+        <h3>Rotina diária — 6h líquidas em 3 blocos</h3>
+        <table>
+          <tr><th>Bloco</th><th>Duração</th><th>O que fazer</th></tr>
+          <tr><td>1 — Teoria nova</td><td>2h30</td><td>1 tópico do dia, com resumo próprio de 1 página</td></tr>
+          <tr><td>2 — Questões</td><td>2h</td><td>40–60 questões Cebraspe do tópico do dia + revisão dos erros</td></tr>
+          <tr><td>3 — Discursiva / revisão</td><td>1h30</td><td>Treino de escrita 3x por semana; nos outros dias, revisão de Português e dos erros acumulados</td></tr>
+        </table>
+
+        <h3>Regras de ouro</h3>
+        <ol>
+          <li><b>Todo tópico termina em questões no mesmo dia.</b> Teoria sem questão não fixa.</li>
+          <li><b>Caderno de erros:</b> anote cada erro com o motivo (pegadinha Cebraspe, conceito, distração). É ele que guia a Fase 4.</li>
+          <li><b>Discursiva cronometrada:</b> questão de 20 linhas em ~30 min; peça de 50 linhas em ~1h15.</li>
+          <li><b>Em branco quando em dúvida:</b> no Cebraspe, chutar derruba a nota.</li>
+        </ol>
+
+        <h3>Simulados</h3>
+        <table>
+          <tr><th>Data</th><th>Simulado</th></tr>
+          <tr><td>20/dez</td><td>Simulado 1 — 90 itens mistos (P1 + P2)</td></tr>
+          <tr><td>27/dez</td><td>Simulado 2 — P2 completa (90 itens específicos)</td></tr>
+          <tr><td>03/jan</td><td>Simulado 3 — P1 completa (90 itens básicos)</td></tr>
+          <tr><td>09/jan</td><td>Simulado 4 — completo, em horário de prova (manhã 5h + tarde 3h)</td></tr>
+        </table>
+
+        <h3>Se o tempo apertar, priorize nesta ordem</h3>
+        <ol>
+          <li>Linguística — a mais pesada e a mais específica do cargo.</li>
+          <li>Processo Legislativo — cai muito e é memorizável (CF, RICD, quóruns).</li>
+          <li>Português — pesa na P1 e decide a discursiva.</li>
+          <li>Discursiva — 60 pontos; quem treina peça técnica larga na frente.</li>
+          <li>Direito Constitucional/Administrativo — base da P1.</li>
+          <li>Inglês/Informática/RLM/Atualidades — questões, sem teoria longa.</li>
+        </ol>
+
+        <h3>Materiais de referência</h3>
+        <ul>
+          <li>Edital vigente / Cebraspe</li>
+          <li>Constituição Federal (arts. 44–69)</li>
+          <li>RICD (Resolução nº 17/1989) e Regimento Comum do Congresso Nacional</li>
+          <li>LC nº 95/1998 e LC nº 95/2022 (técnica legislativa)</li>
+          <li>Manual de Redação da Presidência da República</li>
+          <li>Questões Cebraspe anteriores (de preferência Câmara / Legislativo)</li>
+        </ul>
+
+        <div class="warnbox"><b>A confirmar no edital:</b> o resumo de conteúdo lista Raciocínio Lógico e Atualidades nos conhecimentos básicos, mas a cobertura do edital consultada antes não os listava na P1. No plano, os dois aparecem no dia 02–03/jan marcados com “se confirmado”. Se não caírem, esse tempo vai para Português e Direito.</div>
+      </div>
+    </div>
+
+    <script>
+      /* ============ Conteúdo dos tópicos (base: conteúdo programático do edital) ============ */
+      var T = {
+        ling1:{d:"Linguística",t:"1 · Signo linguístico",f:"A base de tudo: como a língua significa. Saussure organiza a teoria e Frege separa sentido de referência — distinção clássica de prova.",p:["Linguagem (faculdade), língua (sistema social) e fala (uso individual) — Saussure","Signo = significante + significado","Sentido × referência (Frege): “estrela da manhã” e “estrela da tarde” têm o mesmo referente, mas sentidos diferentes","Denotação (sentido literal) × conotação (sentidos do contexto e da emoção)"]},
+        ling2:{d:"Linguística",t:"2 · Categorias semânticas",f:"Como o verbo e os participantes da cena se organizam no enunciado: tempo, aspecto e papéis semânticos.",p:["Tempo (momento) × aspecto (duração/conclusão): “li” × “estava lendo” × “costumava ler”","Papéis semânticos: agente, paciente, experienciador, beneficiário, instrumento, locativo, origem e destino"]},
+        ling3:{d:"Linguística",t:"3 · Leitura e interpretação",f:"O sentido não está só no texto: nasce da interação texto–leitor. É o coração da interpretação cobrada pela banca.",p:["Inferências, pressupostos e implícitos","Ambiguidade: quando o texto admite mais de uma leitura","Coesão (amarração formal) × coerência (lógica do sentido)","Intertextualidade (entre textos) × interdiscursividade (entre discursos)"]},
+        ling4:{d:"Linguística",t:"4 · Produção de textos",f:"Escrever bem é processo: planejar, redigir e revisar. Liga direto com a prova discursiva.",p:["Adequação ao contexto, clareza, unidade e progressão","Etapas: planejar → redigir → revisar","Uma ideia por parágrafo, aberta pelo tópico frasal"]},
+        ling5:{d:"Linguística",t:"5 · Enunciação e discurso",f:"Todo discurso é situado: quem fala, para quem, de onde. Benveniste, Ducrot e Bakhtin são os nomes do tópico.",p:["Enunciação: as marcas do sujeito no enunciado (Benveniste)","Polifonia: várias vozes dentro de um mesmo texto (Ducrot, Bakhtin)","Ironia, citação e paródia como vozes em diálogo"]},
+        ling6:{d:"Linguística",t:"6 · Gêneros textuais",f:"Formas relativamente estáveis de agir com a linguagem — cada esfera social produz os seus gêneros.",p:["Esferas: jurídica, científica, jornalística, literária","Reconhecer o gênero orienta a leitura e a produção","Peça técnica da discursiva (parecer, ata, nota técnica) é gênero textual"]},
+        ling7:{d:"Linguística",t:"7 · Variação linguística",f:"A língua varia conforme região, grupo social, época e situação — e nenhuma variedade é “errada” por si.",p:["Variação de registro (formal/informal), regional, social e histórica","Norma culta × norma-padrão (a padrão é uma convenção)","Preconceito linguístico: julgar a pessoa pela variedade que fala"]},
+        ling8:{d:"Linguística",t:"8 · Concepções de linguagem",f:"Três modos de entender o que é a língua. A banca adota a concepção interacionista — saiba identificar cada uma no enunciado da questão.",p:["Linguagem como expressão do pensamento","Linguagem como instrumento de comunicação","Linguagem como forma de interação: língua é ação social (a da banca)"]},
+        ling9:{d:"Linguística",t:"9 · Funções da linguagem (Jakobson)",f:"Cada função destaca um elemento da comunicação. Questão clássica: identificar a função predominante no trecho.",p:["Emotiva — foco no emissor","Conativa — foco no receptor","Referencial — foco no contexto","Fática — foco no canal","Metalinguística — foco no código","Poética — foco na mensagem","Um texto pode acumular funções, com uma predominante"]},
+        ling10:{d:"Linguística",t:"10 · Figuras de linguagem",f:"Recursos de efeito de sentido. Decore os pares que a banca mais confunde: metáfora × metonímia, antítese × paradoxo.",p:["Metáfora e metonímia","Ironia","Hipérbole e eufemismo","Antítese e paradoxo"]},
+        ling11:{d:"Linguística",t:"11 · Comunicação",f:"O esquema clássico da comunicação — é a moldura das funções de Jakobson do tópico 9.",p:["Elementos: emissor, receptor, mensagem, canal, código e contexto","Ruído: o que atrapalha a transmissão","Redundância: repetição que protege a mensagem contra o ruído"]},
+        ling12:{d:"Linguística",t:"12 · Lógica e argumentação",f:"Estrutura do argumento válido e as falácias mais cobradas. Serve também à discursiva: argumentar sem cair em falácia.",p:["Premissas e conclusões","Falácias: apelo à autoridade, apelo à emoção, generalização indevida, falsa analogia"]},
+        ling13:{d:"Linguística",t:"13 · Técnica legislativa (LC 95/1998)",f:"Tema central do cargo de Registro e Redação: como se escreve uma lei. Volta na revisão da reta final (13/jan).",p:["LC nº 95/1998 e LC nº 95/2022: clareza, precisão e ordem lógica","Estrutura da lei: epígrafe, ementa, preâmbulo, parte normativa e parte final","Um artigo = uma ideia; parágrafos complementam ou excepcionam","Articulação: artigos, parágrafos, incisos, alíneas e itens"]},
+        asr1:{d:"Reconhecimento de Fala · Transcrição · IA",t:"1 · Como funciona o ASR",f:"Reconhecimento automático de fala: a máquina transforma áudio em texto prevendo a sequência de palavras mais provável.",p:["Fala captada e digitalizada","Comparação com modelos acústicos e modelos de língua","Saída: a sequência de palavras mais provável","Erros típicos: homófonos, nomes próprios e sotaques"]},
+        asr2:{d:"Reconhecimento de Fala · Transcrição · IA",t:"2 · Limites do reconhecimento",f:"Onde a máquina falha — e por que o trabalho do cargo continua humano.",p:["Falha com ruído, sotaque, fala rápida e jargão","Acurácia maior em fala clara e pausada","Os erros exigem revisão humana: a máquina não entrega o texto final"]},
+        asr3:{d:"Reconhecimento de Fala · Transcrição · IA",t:"3 · Fala espontânea",f:"Fala real não é texto lido: tem hesitação, corte e correção. A transcrição decide o que manter.",p:["Hesitações, interrupções, repetições e autocorreções","Transcrição fiel × editada: a escolha depende do propósito","No registro taquigráfico/legislativo, o propósito é a fidelidade ao que foi dito"]},
+        asr4:{d:"Reconhecimento de Fala · Transcrição · IA",t:"4 · Revisão humana",f:"A etapa que garante a qualidade do registro: corrigir o que o ASR errou.",p:["Corrige homófonos, pontuação e nomes próprios","O revisor precisa conhecer contexto, falante e assunto","A edição final é responsabilidade do profissional, não da máquina"]},
+        asr5:{d:"Reconhecimento de Fala · Transcrição · IA",t:"5 · Dados e privacidade (LGPD)",f:"Gravação de voz é dado pessoal — e pode ser dado sensível. A LGPD regula coleta, uso e guarda.",p:["Finalidade, consentimento e segurança no tratamento","Necessidade e minimização: coletar só o necessário","Voz pode identificar a pessoa: cuidado redobrado"]},
+        asr6:{d:"Reconhecimento de Fala · Transcrição · IA",t:"6 · IA na redação",f:"A IA como ferramenta de apoio ao trabalho de registro e redação — com limites claros.",p:["Ajuda em transcrição, revisão e organização de textos","Não substitui o julgamento profissional","Riscos: erros factuais, vieses e falta de contexto"]},
+        asr7:{d:"Reconhecimento de Fala · Transcrição · IA",t:"7 · Ética e IA",f:"Uso responsável: transparência, supervisão e responsabilidade humana sobre o resultado.",p:["Transparência sobre o uso de IA","Supervisão humana obrigatória","Decisões relevantes não podem ser delegadas a algoritmos"]},
+        pl1:{d:"Processo Legislativo e Regimentos",t:"1 · CF, arts. 44–69",f:"A base constitucional do Poder Legislativo. Leia os artigos com atenção aos números: competências e quóruns caem em prova.",p:["Congresso Nacional, Câmara dos Deputados e Senado Federal","Competências: legislar, fiscalizar e julgar nos casos previstos","É o bloco que sustenta todos os outros tópicos de Processo Legislativo"]},
+        pl2:{d:"Processo Legislativo e Regimentos",t:"2 · Mesa Diretora",f:"Quem conduz os trabalhos da Casa e como se compõe a Mesa.",p:["Presidente: representa a Câmara, convoca e preside as sessões","Composição: presidente, 1º e 2º vice-presidentes e secretários","A Mesa define a ordem do dia e dirige os trabalhos legislativos"]},
+        pl3:{d:"Processo Legislativo e Regimentos",t:"3 · Sessões",f:"Os tipos de sessão e o quórum para deliberar — número que a banca adora trocar nas alternativas.",p:["Deliberativas (com votação), não deliberativas (debates e homenagens) e solenes (comemorações)","Quórum para deliberar: maioria absoluta dos membros"]},
+        pl4:{d:"Processo Legislativo e Regimentos",t:"4 · Comissões",f:"Onde as proposições são examinadas antes de ir ao Plenário.",p:["Permanentes: CCJ, CFT, Educação, entre outras","Temporárias: CPIs e comissões especiais","A CCJ examina constitucionalidade e juridicidade das proposições"]},
+        pl5:{d:"Processo Legislativo e Regimentos",t:"5 · Proposições",f:"Cada tipo de proposição tem rito e quórum próprios. Saber diferenciá-las é questão certa.",p:["PEC — proposta de emenda à Constituição","PL e PLP — projeto de lei e projeto de lei complementar","MP — medida provisória","PDL — projeto de decreto legislativo"]},
+        pl6:{d:"Processo Legislativo e Regimentos",t:"6 · Tramitação",f:"O caminho da proposição, da apresentação à votação.",p:["Apresentação → distribuição às comissões → votação em Plenário","Ritos: ordinário, urgente ou conclusivo","Tramitação conclusiva: a comissão decide e dispensa o Plenário, salvo recurso"]},
+        pl7:{d:"Processo Legislativo e Regimentos",t:"7 · Votação",f:"Como se vota e quantos votos bastam — decore a tabela de quóruns.",p:["Votação simbólica (manifestação geral) × nominal (registro individual)","Maioria simples: regra na maioria das matérias","Maioria absoluta e 3/5: casos específicos previstos na CF"]},
+        pl8:{d:"Processo Legislativo e Regimentos",t:"8 · Plenário",f:"A instância máxima de decisão da Casa.",p:["Suas decisões prevalecem sobre as das comissões","Ordem do dia definida pela Mesa, com prioridade para as matérias urgentes"]},
+        pl9:{d:"Processo Legislativo e Regimentos",t:"9 · Regimentos (RICD e Regimento Comum)",f:"As regras internas que organizam o trabalho legislativo. Revisitar na reta final (13/jan).",p:["RICD — Regimento Interno da Câmara dos Deputados (Resolução nº 17/1989)","Regimento Comum do Congresso Nacional (sessões conjuntas)"]},
+        pl10:{d:"Processo Legislativo e Regimentos",t:"10 · Vetos e sanção",f:"O fim do processo legislativo: sanção, veto e promulgação.",p:["O Presidente da República sanciona ou veta (total ou parcial)","Veto derrubado pelo Congresso em votação por maioria absoluta","Promulgação: pelo Presidente do Congresso ou da República, conforme o caso"]},
+        cp1:{d:"Ciência Política",t:"1 · Origens do Estado",f:"Como surge o Estado moderno e o que o contratualismo diz sobre a origem do poder.",p:["Centralização do poder","Contratualistas: Hobbes, Locke e Rousseau","Elementos do Estado: território, povo e governo"]},
+        cp2:{d:"Ciência Política",t:"2 · Poder e legitimidade",f:"Formas de governo e sistemas de governo — distinção que a banca cobra em itens curtos.",p:["Formas de governo: monarquia × república","Sistemas de governo: presidencialismo × parlamentarismo"]},
+        cp3:{d:"Ciência Política",t:"3 · Democracia",f:"Democracia direta e representativa — e os mecanismos de participação no Brasil.",p:["Direta × representativa","Brasil: representativa, com plebiscito, referendo e iniciativa popular"]},
+        cp4:{d:"Ciência Política",t:"4 · Partidos políticos",f:"Para que servem os partidos e como o Brasil se organiza partidariamente.",p:["Funções: representar interesses, articular demandas e formar governos","Brasil: multipartidarismo"]},
+        cp5:{d:"Ciência Política",t:"5 · Sistemas eleitorais",f:"A regra que transforma votos em mandatos.",p:["Majoritário: usado para o Executivo","Proporcional: usado para o Legislativo"]},
+        cp6:{d:"Ciência Política",t:"6 · Sistema político brasileiro",f:"O desenho institucional do Brasil em quatro adjetivos — cai em questão de múltipla conferência.",p:["Presidencialista, federativo, multipartidário e bicameral","Presidente: voto direto, mandato de 4 anos"]},
+        cp7:{d:"Ciência Política",t:"7 · Opinião pública",f:"Como a opinião pública se forma e influencia o Legislativo — tema próximo do trabalho de registro e comunicação da Casa.",p:["Influência da mídia, das redes sociais e das instituições"]},
+        cp8:{d:"Ciência Política",t:"8 · Movimentos sociais",f:"Atores coletivos que pressionam a agenda pública.",p:["Movimentos estudantis, sindicais e ambientais","Pressão sobre a agenda do Legislativo"]},
+        cp9:{d:"Ciência Política",t:"9 · Teoria política",f:"Os conceitos que estruturam o debate político clássico e contemporâneo.",p:["Justiça, liberdade, igualdade, soberania e cidadania"]},
+        cp10:{d:"Ciência Política",t:"10 · Políticas públicas",f:"O ciclo das políticas públicas, da formulação à avaliação.",p:["Ciclo: formulação → implementação → avaliação","Áreas: saúde, educação, segurança e assistência social"]},
+        cp11:{d:"Ciência Política",t:"11 · Governança e controle",f:"Como o poder público presta contas e é controlado pela sociedade.",p:["Transparência, participação, eficiência e prestação de contas","Controle social sobre o poder público"]},
+        portInterp:{d:"Português",t:"Interpretação de texto",f:"Dose diária de Português: é base da P1 e da discursiva ao mesmo tempo. Trabalhe com textos no padrão Cebraspe.",p:["Ideia central × ideias secundárias","Inferência, pressuposição e implícitos no texto","Tipos e gêneros textuais na interpretação","Marque as palavras de comando do enunciado antes de responder"]},
+        portGram:{d:"Português",t:"Gramática e norma culta",f:"Revisão gramatical focada no que a banca cobra em itens de certo/errado.",p:["Concordância, regência e crase","Pontuação e seus efeitos de sentido","Ortografia e acentuação"]},
+        redOficial:{d:"Português",t:"Redação oficial",f:"O Manual de Redação da Presidência da República é a referência — e alimenta diretamente a peça técnica da discursiva.",p:["Atributos: impessoalidade, clareza, formalidade e concisão","Padrões de documentos oficiais","Fechos, pronomes de tratamento e estrutura dos expedientes"]},
+        dirConst:{d:"Direito Constitucional",t:"Princípios, direitos e organização do Estado",f:"A parte de Direito da P1 ligada ao cargo: fundamentos da República, garantias e a organização do Legislativo.",p:["Princípios fundamentais da CF","Direitos e garantias fundamentais","Organização do Estado","Organização do Poder Legislativo (ponte com Processo Legislativo)"]},
+        dirAdm:{d:"Direito Administrativo",t:"Princípios, atos, licitações e contratos",f:"O núcleo de Direito Administrativo da P1, em leitura direta seguida de questões.",p:["Princípios da administração pública (art. 37 da CF)","Atos administrativos: elementos, atributos e vícios","Licitações e contratos administrativos"]},
+        rlm:{d:"Raciocínio Lógico",t:"RLM — só questões e fórmulas *",f:"Sem teoria longa: revisar as fórmulas e resolver questões. *A presença de RLM na P1 ainda precisa ser confirmada no edital — se não cair, este tempo vai para Português e Direito.",p:["Lógica proposicional","Conjuntos","Análise combinatória","Probabilidade"]},
+        info:{d:"Informática",t:"Informática — só questões",f:"Pontos “baratos” da P1: nada de teoria longa, só interpretação e questões.",p:["Hardware e software; sistemas operacionais","Redes e segurança da informação","Planilhas e editores de texto"]},
+        ingles:{d:"Inglês",t:"Inglês — interpretação",f:"Nível intermediário, foco em leitura: estratégia de prova vale mais que gramática extensa.",p:["Interpretação de textos em inglês","Vocabulário em contexto","Estruturas gramaticais mais frequentes em prova"]},
+        atual:{d:"Atualidades",t:"Atualidades *",f:"*A presença de Atualidades na P1 ainda precisa ser confirmada no edital. Se cair, o foco é o Brasil e o Congresso.",p:["Política, economia e sociedade brasileira","Debates em curso no Congresso Nacional"]},
+        questTopicos:{d:"Questões",t:"Questões dos tópicos 1–4 de Linguística",f:"Bloco de questões Cebraspe sobre signo, categorias semânticas, interpretação e produção de textos.",p:["Resolver em ritmo de prova, sem consultar o material","Corrigir item a item e anotar cada erro no caderno de erros, com o motivo","Regra de ouro: todo tópico termina em questões no mesmo dia"]},
+        questDia:{d:"Questões",t:"Questões do dia",f:"40–60 questões Cebraspe dos assuntos estudados hoje, com correção imediata.",p:["Anote cada erro no caderno de erros, com o motivo (pegadinha, conceito ou distração)","É esse caderno que vai guiar a Fase 4"]},
+        revisaoSemana:{d:"Revisão",t:"Revisão da semana + 60 questões mistas",f:"Fechamento da semana: reler os resumos de 1 página dos tópicos 1–8 e fechar com uma bateria mista.",p:["60 questões mistas de Linguística, em ritmo de prova","Erros de hoje viram prioridade da semana seguinte"]},
+        soQuestoes:{d:"Revisão",t:"Só questões e revisão (dia leve)",f:"Dia de consulta médica: nada de matéria nova. Só questões dos tópicos 1–10 de Linguística e revisão dos resumos.",p:["Questões curtas, em blocos de 20–30 min","Revisar os resumos de 1 página dos tópicos já vistos","Parar cedo: o objetivo do dia leve é não quebrar o ritmo"]},
+        discQ:{d:"Discursiva",t:"Treino de discursiva — questão (20 linhas)",f:"Questão discursiva de até 20 linhas, valendo 15 pontos na prova. Cronometre: ~30 minutos.",p:["Estrutura: introdução, desenvolvimento e conclusão","Linguagem formal e precisa, norma culta","Revisar ortografia, pontuação e concordância — vale pontos"]},
+        discPeca:{d:"Discursiva",t:"Treino de discursiva — peça técnica (50 linhas)",f:"Peça técnica de até 50 linhas, valendo 30 pontos — metade da discursiva. Cronometre: ~1h15.",p:["Gêneros possíveis: parecer, relatório, nota técnica ou ata","Seguir a estrutura própria do gênero pedido","Base: Manual de Redação da Presidência da República"]},
+        sim1:{d:"Simulado",t:"Simulado 1 — 90 itens mistos",f:"Primeiro simulado do plano: P1 + P2 misturadas, cronometrado, em condições de prova.",p:["90 itens de certo/errado, sem pausa para consulta","Aplicar a regra Cebraspe: só marcar com segurança razoável","Corrigir no mesmo dia e alimentar o caderno de erros"]},
+        sim2:{d:"Simulado",t:"Simulado 2 — P2 completa",f:"90 itens só de conhecimentos específicos: Linguística, ASR/IA, Processo Legislativo e Ciência Política.",p:["Cronometrar como na prova (a manhã inteira é P1 + P2 em 5h)","Mínima da P2: 27 pontos — confira seu desempenho contra ela"]},
+        sim3:{d:"Simulado",t:"Simulado 3 — P1 completa",f:"90 itens só de conhecimentos básicos.",p:["Mínima da P1: 18 pontos — confira seu desempenho contra ela","Some P1 + P2 dos simulados: a mínima do total é 54 pontos"]},
+        sim4:{d:"Simulado",t:"Simulado 4 — completo, em horário de prova",f:"O ensaio geral: reproduza o dia da prova inteiro, nos mesmos horários.",p:["Manhã (5h): P1 + P2 objetivas","Tarde (3h): discursiva completa — 2 questões + 1 peça técnica","Correção no domingo (10/jan), gerando a lista final de pontos fracos"]},
+        corrSim4:{d:"Revisão",t:"Correção do simulado 4 + pontos fracos",f:"O dia mais importante da Fase 3: transformar o simulado em lista de prioridades para a reta final.",p:["Corrigir objetivas e reler a discursiva com olhar de examinador","Montar a lista final de pontos fracos, do maior para o menor número de erros","Essa lista define os dias 11, 12 e 13/jan"]},
+        revLE:{d:"Revisão",t:"Revisão — Linguística + Processo Legislativo",f:"Véspera de Natal, dia leve: só questões de erro e revisão dos resumos. Sem matéria nova.",p:["Reler os resumos de 1 página de Linguística","Refazer as questões que você errou de Processo Legislativo","Parar cedo e aproveitar a véspera"]},
+        revPort:{d:"Revisão",t:"Revisão — Português + Redação oficial",f:"Natal, dia leve: revisão curta e sem matéria nova.",p:["Revisar pontos de gramática que mais geraram erros","Reler os atributos da redação oficial no Manual da Presidência"]},
+        revCPDir:{d:"Revisão",t:"Revisão — Ciência Política + Direito",f:"Véspera de Ano Novo, dia leve: revisão e caderno de erros, sem matéria nova.",p:["Passar o caderno de erros de Ciência Política e Direito","Marcar o que ainda está frágil para a Fase 3"]},
+        revASR:{d:"Revisão",t:"Revisão — ASR/IA + Ética",f:"Ano Novo, dia leve: só revisão dos resumos de Reconhecimento de Fala e IA. Sem matéria nova.",p:["Reler os resumos dos 7 tópicos de ASR/IA","Questões rápidas só dos erros anteriores"]},
+        batLing:{d:"Questões",t:"Bateria Cebraspe — Linguística (80 questões)",f:"Fase 3 é questão: 80 itens de Linguística, de preferência de concursos da Câmara/Cebraspe, com correção comentada.",p:["Resolver em blocos cronometrados","Correção comentada: entender o porquê de cada item","Erros novos vão para o caderno de erros"]},
+        batPLCP:{d:"Questões",t:"Bateria Cebraspe — Processo Legislativo + Ciência Política",f:"Bateria do dia sobre as duas disciplinas de memorização do cargo.",p:["Priorizar questões de quóruns, ritos e competências","Correção comentada no mesmo dia"]},
+        batPortDir:{d:"Questões",t:"Bateria Cebraspe — Português + Direito",f:"Questões de P1 com tapa-buraco de teoria onde o erro mostrar lacuna.",p:["70% questões, 30% teoria só para tapar buraco","Anotar os temas de teoria que precisaram de reforço"]},
+        batASR:{d:"Questões",t:"Bateria Cebraspe — ASR/IA + Inglês/Informática",f:"Bateria mista: específicos de tecnologia do cargo + os “pontos baratos” da P1.",p:["ASR/IA: conceitos e limites da tecnologia","Inglês e Informática: só interpretação e questões"]},
+        revErros:{d:"Revisão",t:"Revisão de todos os erros da semana + Redação oficial",f:"Fechamento da semana de baterias: o caderno de erros inteiro, mais redação oficial de olho no simulado de amanhã.",p:["Refazer as questões erradas de segunda a quinta","Reler os padrões do Manual de Redação da Presidência","Preparar o material do Simulado 4 de amanhã"]},
+        pf1:{d:"Reta final",t:"Pontos fracos 1 — maior fonte de erros do Simulado 4",f:"Ataque o tema com mais erros no simulado completo: teoria curta de reforço + bateria só desse tema.",p:["Usar a lista de pontos fracos montada no dia 10/jan","Teoria só onde o erro mostrou lacuna","Fechar o dia refazendo as questões erradas do tema"]},
+        pf2:{d:"Reta final",t:"Pontos fracos 2",f:"Segundo tema da lista de pontos fracos, mesmo método: reforço curto + questões do tema.",p:["Combinar com o treino de peça técnica de hoje (Discursiva 6)"]},
+        pf3:{d:"Reta final",t:"Pontos fracos 3 + revisão dos textos-chave",f:"Terceiro tema da lista e a revisão dos três textos que sustentam o cargo.",p:["LC nº 95/1998 e 95/2022 (técnica legislativa)","RICD — pontos de tramitação e votação","Manual de Redação da Presidência da República"]},
+        revGeral:{d:"Reta final",t:"Revisão geral — CF, quóruns e fórmulas",f:"Revisão de memorização pura: os números e artigos que não podem escapar na prova.",p:["Artigos da CF ligados ao Legislativo (44–69)","Tabela de quóruns de votação","Fórmulas de RLM (se confirmado no edital)"]},
+        batCurta:{d:"Reta final",t:"Última bateria curta (40 questões) + resumos",f:"Último esforço de questões do plano. Nada de matéria nova a partir de hoje.",p:["40 questões mistas, ritmo leve","Leitura dos resumos de 1 página de todos os tópicos"]},
+        vespera:{d:"Reta final",t:"Dia leve — véspera da prova",f:"Nada de estudar pesado: o trabalho está feito. Hoje é logística e descanso.",p:["Revisão apenas visual dos resumos, sem questões","Organizar documento e material da prova","Conferir local e horário; dormir cedo"]},
+        prova:{d:"Prova",t:"PROVA — Câmara dos Deputados",f:"O dia: domingo, 17/01/2027. Analista Legislativo — Registro e Redação (25 vagas imediatas + 25 de cadastro reserva).",p:["Manhã (5h): P1 + P2 objetivas — acerto +1, erro −1, branco 0; marque só com segurança razoável","Tarde (3h): discursiva — 2 questões de 20 linhas + 1 peça técnica de 50 linhas","Mínimas: 18 na P1, 27 na P2 e 54 no total das objetivas"]}
+      };
+
+      /* ============ Plano dia a dia ============ */
+      /* phase: 1..4 ou "prova" · tag: texto curto · items: chaves de T */
+      var DAYS = [
+        {iso:"2026-12-10",phase:1,items:["ling1","ling2","portInterp"]},
+        {iso:"2026-12-11",phase:1,items:["ling3","ling4","questTopicos"]},
+        {iso:"2026-12-12",phase:1,items:["ling5","ling6"]},
+        {iso:"2026-12-13",phase:1,items:["ling7","ling8","revisaoSemana"]},
+        {iso:"2026-12-14",phase:1,items:["ling9","ling10"]},
+        {iso:"2026-12-15",phase:1,tag:"Médico · dia leve",leve:true,items:["ling11","ling12","soQuestoes"]},
+        {iso:"2026-12-16",phase:1,items:["ling13","redOficial"]},
+        {iso:"2026-12-17",phase:1,items:["pl1","pl2","pl3","discQ"]},
+        {iso:"2026-12-18",phase:1,tag:"Dentista · dia leve",leve:true,items:["pl4","pl5","questDia"]},
+        {iso:"2026-12-19",phase:1,items:["pl6","pl7","pl8"]},
+        {iso:"2026-12-20",phase:1,tag:"Simulado 1",sim:true,items:["pl9","pl10","sim1"]},
+        {iso:"2026-12-21",phase:2,items:["asr1","asr2","asr3"]},
+        {iso:"2026-12-22",phase:2,items:["asr4","asr5"]},
+        {iso:"2026-12-23",phase:2,items:["asr6","asr7","discPeca"]},
+        {iso:"2026-12-24",phase:2,tag:"Véspera de Natal · leve",leve:true,items:["revLE"]},
+        {iso:"2026-12-25",phase:2,tag:"Natal · leve",leve:true,items:["revPort"]},
+        {iso:"2026-12-26",phase:2,items:["cp1","cp2","cp3","cp4"]},
+        {iso:"2026-12-27",phase:2,tag:"Simulado 2",sim:true,items:["cp5","cp6","cp7","sim2"]},
+        {iso:"2026-12-28",phase:2,items:["cp8","cp9","cp10","cp11"]},
+        {iso:"2026-12-29",phase:2,items:["dirConst"]},
+        {iso:"2026-12-30",phase:2,items:["dirAdm","discQ"]},
+        {iso:"2026-12-31",phase:2,tag:"Véspera de Ano Novo · leve",leve:true,items:["revCPDir"]},
+        {iso:"2027-01-01",phase:2,tag:"Ano Novo · leve",leve:true,items:["revASR"]},
+        {iso:"2027-01-02",phase:2,items:["rlm","info"]},
+        {iso:"2027-01-03",phase:2,tag:"Simulado 3",sim:true,items:["ingles","atual","sim3"]},
+        {iso:"2027-01-04",phase:3,items:["batLing"]},
+        {iso:"2027-01-05",phase:3,items:["batPLCP","discPeca"]},
+        {iso:"2027-01-06",phase:3,items:["batPortDir"]},
+        {iso:"2027-01-07",phase:3,items:["batASR","discQ"]},
+        {iso:"2027-01-08",phase:3,items:["revErros"]},
+        {iso:"2027-01-09",phase:3,tag:"Simulado 4 · dia inteiro",sim:true,items:["sim4"]},
+        {iso:"2027-01-10",phase:3,items:["corrSim4"]},
+        {iso:"2027-01-11",phase:4,items:["pf1"]},
+        {iso:"2027-01-12",phase:4,items:["pf2","discPeca"]},
+        {iso:"2027-01-13",phase:4,items:["pf3"]},
+        {iso:"2027-01-14",phase:4,items:["revGeral"]},
+        {iso:"2027-01-15",phase:4,items:["batCurta"]},
+        {iso:"2027-01-16",phase:4,tag:"Dia leve · véspera",leve:true,items:["vespera"]},
+        {iso:"2027-01-17",phase:"prova",tag:"Dia da prova",items:["prova"]}
+      ];
+
+      var PHASE_NAMES = {1:"Fase 1 · Base pesada",2:"Fase 2 · Específicos + Direito",3:"Fase 3 · Questões e discursiva",4:"Fase 4 · Reta final","prova":"Prova"};
+      var MONTHS = [
+        {y:2026,m:11,label:"Dezembro 2026"},
+        {y:2027,m:0,label:"Janeiro 2027"}
+      ];
+      var WD = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+      var MD = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+
+      function parseISO(iso){ var p = iso.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+      function dayIndex(iso){ for (var i=0;i<DAYS.length;i++) if (DAYS[i].iso===iso) return i; return -1; }
+      function todayISO(){
+        try {
+          var parts = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+          return parts;
+        } catch(e) {
+          var d = new Date(); function z(n){return (n<10?"0":"")+n;}
+          return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate());
+        }
+      }
+
+      var selDay = 0, selSubj = 0;
+
+      function buildCalendar(){
+        var wrap = document.getElementById("months");
+        var html = "";
+        MONTHS.forEach(function(mo){
+          html += '<div class="month"><h2>'+mo.label+'</h2>';
+          html += '<div class="dow"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div>';
+          html += '<div class="mgrid">';
+          var first = new Date(mo.y, mo.m, 1).getDay();
+          var dim = new Date(mo.y, mo.m+1, 0).getDate();
+          for (var i=0;i<first;i++) html += '<span class="dcell out"></span>';
+          for (var d=1; d<=dim; d++){
+            var iso = mo.y+"-"+((mo.m+1)<10?"0":"")+(mo.m+1)+"-"+(d<10?"0":"")+d;
+            var idx = dayIndex(iso);
+            if (idx < 0) { html += '<span class="dcell" aria-hidden="true">'+d+'</span>'; continue; }
+            var day = DAYS[idx];
+            var cls = "dcell inplan" + (idx===selDay ? " sel" : "") + (iso===todayISO() ? " is-today" : "");
+            var mark = day.sim ? '<span class="mark">S</span>' : "";
+            var dotCls = day.phase==="prova" ? "prova" : "f"+day.phase;
+            html += '<button type="button" class="'+cls+'" data-idx="'+idx+'" aria-label="'+d+' de '+mo.label+'">'+d+mark+'<span class="dots"><span class="dot '+dotCls+'"></span></span></button>';
+          }
+          html += '</div></div>';
+        });
+        wrap.innerHTML = html;
+        var btns = wrap.querySelectorAll("button.dcell");
+        for (var i=0;i<btns.length;i++) btns[i].addEventListener("click", function(){ selectDay(+this.getAttribute("data-idx"), 0, true); });
+      }
+
+      function routineHTML(day){
+        if (day.phase === "prova") return "<b>Dia da prova.</b> Manhã: objetivas (5h). Tarde: discursiva (3h). Chegue com antecedência, documento e caneta preta.";
+        if (day.leve) return "<b>Dia leve.</b> Sem matéria nova: só revisão e questões curtas, em ritmo tranquilo — o objetivo é manter o fio sem se esgotar.";
+        if (day.sim) return "<b>Dia de simulado.</b> Reproduza as condições de prova: cronômetro ligado, sem consulta, e correção no mesmo dia para o caderno de erros.";
+        if (day.phase === 3) return "<b>Rotina da Fase 3:</b> ~70% do tempo em questões Cebraspe e ~30% de teoria só para tapar os buracos que os erros mostrarem.";
+        if (day.phase === 4) return "<b>Rotina da reta final:</b> só revisão guiada pelo caderno de erros e pelos resumos de 1 página. Nada de matéria nova.";
+        return "<b>Rotina do dia (6h líquidas):</b> Bloco 1 · Teoria nova (2h30, com resumo de 1 página) &nbsp;→&nbsp; Bloco 2 · Questões do tópico (2h, 40–60 itens) &nbsp;→&nbsp; Bloco 3 · Discursiva ou revisão (1h30).";
+      }
+
+      function renderDay(){
+        var day = DAYS[selDay];
+        var dt = parseISO(day.iso);
+        document.getElementById("dayDate").textContent = dt.getDate() + " de " + MD[dt.getMonth()] + " · " + WD[dt.getDay()];
+        var meta = '<span class="tag phase-' + (day.phase==="prova" ? "prova" : "f"+day.phase) + '">' + PHASE_NAMES[day.phase] + '</span>';
+        if (day.tag) meta += '<span class="tag ' + (day.phase==="prova" ? "prova" : "warn") + '">' + day.tag + '</span>';
+        if (day.iso === todayISO()) meta += '<span class="tag warn">Hoje</span>';
+        meta += '<span class="tag">Dia ' + (selDay+1) + ' de ' + DAYS.length + '</span>';
+        document.getElementById("dayMeta").innerHTML = meta;
+        document.getElementById("dayRoutine").innerHTML = routineHTML(day);
+        document.getElementById("btnPrev").disabled = selDay === 0;
+        document.getElementById("btnNext").disabled = selDay === DAYS.length-1;
+
+        var list = document.getElementById("subjList");
+        var html = "";
+        day.items.forEach(function(key, i){
+          var s = T[key];
+          html += '<button type="button" class="subj' + (i===selSubj ? " sel" : "") + '" data-i="' + i + '">'
+                + '<span><span class="disc">' + s.d + '</span><span class="stitle">' + s.t + '</span></span>'
+                + '<span class="chev">›</span></button>';
+        });
+        list.innerHTML = html;
+        var btns = list.querySelectorAll(".subj");
+        for (var i=0;i<btns.length;i++) btns[i].addEventListener("click", function(){ selectSubj(+this.getAttribute("data-i"), true); });
+        renderDetail();
+      }
+
+      function renderDetail(){
+        var day = DAYS[selDay];
+        var s = T[day.items[selSubj]];
+        var pts = "";
+        s.p.forEach(function(p){ pts += "<li>" + p + "</li>"; });
+        var how;
+        if (day.phase === "prova") how = "<b>Na prova:</b> administre o tempo entre P1 e P2 de manhã; à tarde, reserve ~30 min por questão e ~1h15 para a peça técnica.";
+        else if (day.leve) how = "<b>Como estudar hoje:</b> dia leve — revisão curta deste tema pelos seus resumos e questões só dos erros anteriores. Sem avançar matéria nova.";
+        else if (day.phase === 3 || day.phase === 4) how = "<b>Como estudar hoje:</b> nesta fase o tema entra por questões e pelo caderno de erros; teoria só para tapar a lacuna que o erro revelar.";
+        else how = "<b>Como estudar hoje:</b> Bloco 1 — teoria deste tema com resumo próprio de 1 página (2h30 divididas entre os assuntos do dia). Bloco 2 — 40–60 questões Cebraspe do tema, com correção imediata. Erros vão para o caderno de erros.";
+        document.getElementById("detailPane").innerHTML =
+          '<div class="d-disc">' + s.d + '</div>'
+          + '<h2>' + s.t + '</h2>'
+          + '<p class="d-foco">' + s.f + '</p>'
+          + '<h3>Temas e pontos-chave</h3><ul>' + pts + '</ul>'
+          + '<h3>Como entra no seu dia</h3><div class="howto">' + how + '</div>';
+      }
+
+      function selectDay(i, subj, scrollDetail){
+        selDay = i; selSubj = subj || 0;
+        buildCalendar(); renderDay();
+        if (scrollDetail && window.innerWidth <= 860) {
+          document.querySelector("main.daypane").scrollIntoView({behavior:"smooth", block:"start"});
+        }
+      }
+      function selectSubj(i, scrollDetail){
+        selSubj = i; renderDay();
+        if (scrollDetail && window.innerWidth <= 860) {
+          document.getElementById("detailPane").scrollIntoView({behavior:"smooth", block:"start"});
+        }
+      }
+
+      function init(){
+        var t = todayISO();
+        var idx = dayIndex(t);
+        if (idx < 0) {
+          if (t < DAYS[0].iso) idx = 0;
+          else if (t > DAYS[DAYS.length-1].iso) idx = DAYS.length-1;
+          else idx = 0;
+        }
+        selDay = idx; selSubj = 0;
+        buildCalendar(); renderDay();
+
+        var exam = new Date(2027, 0, 17);
+        var now = parseISO(t);
+        var diff = Math.round((exam - now) / 86400000);
+        var chip = document.getElementById("countChip");
+        if (diff > 0) chip.innerHTML = "Faltam <b>" + diff + " dias</b> para a prova";
+        else if (diff === 0) chip.innerHTML = "<b>Hoje é o dia da prova.</b> Boa sorte!";
+        else chip.innerHTML = "Prova realizada em <b>17/01/2027</b>";
+
+        document.getElementById("btnPrev").addEventListener("click", function(){ if (selDay>0) selectDay(selDay-1, 0, false); });
+        document.getElementById("btnNext").addEventListener("click", function(){ if (selDay<DAYS.length-1) selectDay(selDay+1, 0, false); });
+        document.getElementById("btnToday").addEventListener("click", function(){
+          var i = dayIndex(todayISO()); if (i<0) i = 0; selectDay(i, 0, true);
+        });
+        var ov = document.getElementById("overlay");
+        document.getElementById("btnStrategy").addEventListener("click", function(){ ov.classList.add("open"); });
+        document.getElementById("btnClose").addEventListener("click", function(){ ov.classList.remove("open"); });
+        ov.addEventListener("click", function(e){ if (e.target === ov) ov.classList.remove("open"); });
+        document.addEventListener("keydown", function(e){
+          if (e.key === "Escape") ov.classList.remove("open");
+          if (ov.classList.contains("open")) return;
+          if (e.key === "ArrowLeft" && selDay > 0) selectDay(selDay-1, 0, false);
+          if (e.key === "ArrowRight" && selDay < DAYS.length-1) selectDay(selDay+1, 0, false);
+        });
+      }
+      init();
+    </script>
+  </body>
+</html>
